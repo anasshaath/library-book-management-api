@@ -83,12 +83,14 @@ Use a separate empty PostgreSQL database named `library_books_test`. Set the fol
 $env:TEST_DATABASE_URL = "postgresql://postgres:YOUR_PASSWORD@localhost:5432/library_books_test?schema=public"
 $env:DATABASE_URL = $env:TEST_DATABASE_URL
 npx prisma migrate deploy
+npx prisma migrate status
 Remove-Item Env:DATABASE_URL
 npm run typecheck
+npm run build
 npm test
 ```
 
-Verified against PostgreSQL 17.12 with Node.js 24.22.3. The migration applied successfully and `prisma migrate status` reported the database was up to date. Type checking and the build passed. The HTTP integration test covered all five book endpoints, invalid inputs, malformed JSON, missing records, creation order and persistence. It updated a book, stopped the API process, started a new one, and fetched the updated record by the same UUID.
+Verified against a dedicated PostgreSQL 18 test instance with Node.js 26.13.0. `npm ci` completed successfully. The migration applied successfully and `prisma migrate status` reported the database was up to date. Type checking and the build passed. The HTTP integration test covered all five book endpoints, invalid inputs, malformed JSON, missing records, creation order and persistence. It updated a book, stopped the API process, started a new one, and fetched the updated record by the same UUID.
 
 ## AI assistance
 
