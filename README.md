@@ -1,6 +1,6 @@
 # Library Book Management API
 
-An Express 5 and TypeScript REST API for managing library books. The Session 6 upgrade stores books in PostgreSQL through Prisma ORM 7, so data survives an API restart.
+An Express 5 and TypeScript REST API for managing library books. The Session 6 upgrade stores books in PostgreSQL through Prisma ORM 7, so data survives an API restart. Session 7 adds authentication and role-based access to the existing book endpoints.
 
 ## Setup (PowerShell)
 
@@ -9,19 +9,51 @@ Use Node.js 24 and a running PostgreSQL server. Create an empty database named `
 ```powershell
 cd "C:\Users\pc world\Documents\Codex\backend\library-book-management-api"
 npm ci
-Copy-Item .env.example .env
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+node -e "for (const name of ['JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET']) console.log(name + '=' + require('node:crypto').randomBytes(32).toString('hex'))"
 notepad .env
 npx prisma migrate deploy
 npm run dev
 ```
 
-Set the real database credentials in `.env` before running the migration. URL-encode special characters in the password. `npm ci` generates the Prisma Client. The initial migration creates the `Book` table. Its internal sequence preserves insertion order and is omitted from API responses.
+Set the real database credentials in `.env` and paste the two distinct generated JWT secrets before starting the API. URL-encode special characters in the password. `npm ci` generates the Prisma Client. The initial migration creates the `Book` table. Its internal sequence preserves insertion order and is omitted from API responses.
 
 The server defaults to `http://localhost:3000`. Use `npm run build` to compile to `dist`, then `npm start` to run the compiled app.
 
-## Exact Postman examples
+## Authentication and permissions
 
-For each request with JSON, select **Body** > **raw** > **JSON**.
+| Action | Guest | USER | ADMIN |
+| --- | --- | --- | --- |
+| List books and fetch details | 401 | Allowed | Allowed |
+| Add, update or delete a book | 401 | 403 | Allowed |
+
+| Method and path | JSON body | Success |
+| --- | --- | --- |
+| `POST /api/auth/register` | `{"email":"reader@example.test","password":"replace-with-a-long-password"}` | 201 with public user fields |
+| `POST /api/auth/login` | Same email and password | 200 with `accessToken` and `refreshToken` |
+| `POST /api/auth/refresh` | `{"refreshToken":"<latest refresh token>"}` | 200 with a replacement pair |
+| `POST /api/auth/logout` | `{"refreshToken":"<latest refresh token>"}` | 204 |
+
+Registration assigns `USER`. Register a separate account for admin access and run
+`npm run admin:promote -- admin@example.test` from a trusted terminal with database access.
+
+Passwords use salted scrypt. Access JWTs expire after 15 minutes. Refresh JWTs
+expire after seven days and rotate on successful refresh. PostgreSQL stores
+the active refresh token ID and expiry. Logout revokes the matching refresh
+session. An issued access token can still work until it expires. Use HTTPS when
+serving the API outside local development.
+
+## Postman
+
+Import `library-api.session-7.postman_collection.json`. Set credentials in the
+collection variables locally. Run Register, then Login, and use the saved tokens
+for book requests and Refresh. For CRUD writes, log in as the promoted admin.
+Logout clears the collection's saved tokens. Keep real credentials and tokens
+out of shared exports.
+
+## Book request examples
+
+For book requests, send `Authorization: Bearer <accessToken>`. For JSON bodies, select **Body** > **raw** > **JSON**.
 
 ### Create
 
@@ -90,8 +122,11 @@ npm run build
 npm test
 ```
 
-Verified against a dedicated PostgreSQL 18 test instance with Node.js 26.13.0. `npm ci` completed successfully. The migration applied successfully and `prisma migrate status` reported the database was up to date. Type checking and the build passed. The HTTP integration test covered all five book endpoints, invalid inputs, malformed JSON, missing records, creation order and persistence. It updated a book, stopped the API process, started a new one, and fetched the updated record by the same UUID.
+The PostgreSQL integration test covers registration, password storage, login,
+token separation, concurrent refresh rotation, logout, guest and role access,
+and the existing book CRUD, validation, order and restart persistence.
 
 ## AI assistance
 
-Codex implemented the Prisma migration and asynchronous CRUD changes on top of the Session 4 project. It drafted this documentation and wrote and ran the PostgreSQL integration test. The verification above records the checks actually run.
+Codex implemented the Session 7 migration, authentication, authorization,
+integration checks, README updates and Postman collection on top of Session 6.

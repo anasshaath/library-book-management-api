@@ -15,3 +15,26 @@ model Book {
   available Boolean
   sequence  BigInt  @unique @default(autoincrement())
 }
+
+enum Role {
+  USER
+  ADMIN
+}
+
+model User {
+  id           String           @id @default(uuid())
+  email        String           @unique
+  passwordHash String
+  role         Role             @default(USER)
+  sessions     RefreshSession[]
+}
+
+model RefreshSession {
+  id        String   @id @default(uuid())
+  tokenId   String   @unique
+  expiresAt DateTime
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}

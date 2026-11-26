@@ -1,8 +1,10 @@
 import express, { type ErrorRequestHandler } from "express";
 import { bookRouter } from "./routes/bookRoutes.js";
+import { authRouter } from "./auth/routes.js";
 
 export const app = express();
 app.use(express.json());
+app.use("/api/auth", authRouter);
 app.use("/api/books", bookRouter);
 
 const errorHandler: ErrorRequestHandler = (error, _request, response, _next) => {
