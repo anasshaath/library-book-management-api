@@ -1,28 +1,32 @@
-import { randomUUID } from "node:crypto";
+import { Prisma } from "../generated/prisma/client.js";
+import { prisma } from "../lib/prisma.js";
 import type { Book } from "../models/book.js";
 import type { CreateBookInput, UpdateBookInput } from "../schemas/bookSchemas.js";
 
-const books: Book[] = [];
-
-export function getAllBooks(): Book[] { return books; }
-export function getBookById(id: string): Book | undefined { return books.find((book) => book.id === id); }
-
-export function createBook(input: CreateBookInput): Book {
-  const book: Book = { id: randomUUID(), ...input };
-  books.push(book);
-  return book;
+export function getAllBooks(): Promise<Book[]> {
+  return prisma.book.findMany({ orderBy: { sequence: "asc" } });
 }
 
-export function updateBook(id: string, input: UpdateBookInput): Book | undefined {
-  const book = getBookById(id);
-  if (!book) return undefined;
-  Object.assign(book, input);
-  return book;
+export function getBookById(id: string): Promise<Book | null> {
+  return prisma.book.findUnique({ where: { id } });
 }
 
-export function deleteBook(id: string): boolean {
-  const index = books.findIndex((book) => book.id === id);
-  if (index === -1) return false;
-  books.splice(index, 1);
-  return true;
+export function createBook(input: CreateBookInput): Promise<Book> {
+  return prisma.book.create({ data: input });
+}
+
+export async function updateBook(id: string, input: UpdateBookInput): Promise<Book | null> {
+  try {
+    return await prisma.book.update({ where: { id }, data: input });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {
+      return null;
+    }
+    throw error;
+  }
+}
+
+export async function deleteBook(id: string): Promise<boolean> {
+  const { count } = await prisma.book.deleteMany({ where: { id } });
+  return count === 1;
 }

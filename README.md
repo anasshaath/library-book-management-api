@@ -1,14 +1,21 @@
 # Library Book Management API
 
-An in-memory REST API for managing library books. Data is reset whenever the server restarts.
+An Express 5 and TypeScript REST API for managing library books. The Session 6 upgrade stores books in PostgreSQL through Prisma ORM 7, so data survives an API restart.
 
 ## Setup (PowerShell)
+
+Use Node.js 24 and a running PostgreSQL server. Create an empty database named `library_books` (for example, run `CREATE DATABASE library_books;` in pgAdmin while connected to the `postgres` database).
 
 ```powershell
 cd "C:\Users\pc world\Documents\Codex\backend\library-book-management-api"
 npm ci
+Copy-Item .env.example .env
+notepad .env
+npx prisma migrate deploy
 npm run dev
 ```
+
+Set the real database credentials in `.env` before running the migration. URL-encode special characters in the password. `npm ci` generates the Prisma Client. The initial migration creates the `Book` table. Its internal sequence preserves insertion order and is omitted from API responses.
 
 The server defaults to `http://localhost:3000`. Use `npm run build` to compile to `dist`, then `npm start` to run the compiled app.
 
@@ -68,6 +75,21 @@ Missing book: `GET http://localhost:3000/api/books/not-a-real-id`
 
 Expected: `404 Not Found`.
 
+## Verification
+
+Use a separate empty PostgreSQL database named `library_books_test`. Set the following values for the current PowerShell session and replace the placeholder with your local credentials.
+
+```powershell
+$env:TEST_DATABASE_URL = "postgresql://postgres:YOUR_PASSWORD@localhost:5432/library_books_test?schema=public"
+$env:DATABASE_URL = $env:TEST_DATABASE_URL
+npx prisma migrate deploy
+Remove-Item Env:DATABASE_URL
+npm run typecheck
+npm test
+```
+
+Verified against PostgreSQL 17.12 with Node.js 24.22.3. The migration applied successfully and `prisma migrate status` reported the database was up to date. Type checking and the build passed. The HTTP integration test covered all five book endpoints, invalid inputs, malformed JSON, missing records, creation order and persistence. It updated a book, stopped the API process, started a new one, and fetched the updated record by the same UUID.
+
 ## AI assistance
 
-AI helped scaffold the project structure, draft the Express/Zod implementation, and suggest the README examples. The requirements, code, and local endpoint checks were reviewed and verified by the project author.
+Codex implemented the Prisma migration and asynchronous CRUD changes on top of the Session 4 project. It drafted this documentation and wrote and ran the PostgreSQL integration test. The verification above records the checks actually run.

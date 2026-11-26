@@ -11,32 +11,34 @@ function getId(request: Request): string | undefined {
   return typeof id === "string" ? id : undefined;
 }
 
-export function listBooks(_request: Request, response: Response): void { response.json(bookService.getAllBooks()); }
+export async function listBooks(_request: Request, response: Response): Promise<void> {
+  response.json(await bookService.getAllBooks());
+}
 
-export function getBook(request: Request, response: Response): void {
+export async function getBook(request: Request, response: Response): Promise<void> {
   const id = getId(request);
-  const book = id ? bookService.getBookById(id) : undefined;
+  const book = id ? await bookService.getBookById(id) : undefined;
   if (!book) { response.status(404).json({ error: "Book not found" }); return; }
   response.json(book);
 }
 
-export function addBook(request: Request, response: Response): void {
+export async function addBook(request: Request, response: Response): Promise<void> {
   const result = createBookSchema.safeParse(request.body);
   if (!result.success) { sendValidationError(response, result.error.issues); return; }
-  response.status(201).json(bookService.createBook(result.data));
+  response.status(201).json(await bookService.createBook(result.data));
 }
 
-export function editBook(request: Request, response: Response): void {
+export async function editBook(request: Request, response: Response): Promise<void> {
   const result = updateBookSchema.safeParse(request.body);
   if (!result.success) { sendValidationError(response, result.error.issues); return; }
   const id = getId(request);
-  const book = id ? bookService.updateBook(id, result.data) : undefined;
+  const book = id ? await bookService.updateBook(id, result.data) : undefined;
   if (!book) { response.status(404).json({ error: "Book not found" }); return; }
   response.json(book);
 }
 
-export function removeBook(request: Request, response: Response): void {
+export async function removeBook(request: Request, response: Response): Promise<void> {
   const id = getId(request);
-  if (!id || !bookService.deleteBook(id)) { response.status(404).json({ error: "Book not found" }); return; }
+  if (!id || !(await bookService.deleteBook(id))) { response.status(404).json({ error: "Book not found" }); return; }
   response.status(204).send();
 }

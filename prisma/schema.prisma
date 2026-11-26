@@ -1,0 +1,17 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Book {
+  id        String  @id @default(uuid())
+  title     String
+  author    String
+  genre     String
+  available Boolean
+  sequence  BigInt  @unique @default(autoincrement())
+}
